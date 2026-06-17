@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>关键信息抽取系统</title>
+
+    <!-- 引入静态资源 -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Font Awesome 图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-robot"></i>
+                <h1>关键信息抽取系统</h1>
+            </div>
+            <div class="subtitle">
+                基于命名实体识别的中文关键信息抽取
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="main-container">
+        <!-- 三栏布局 -->
+        <div class="three-column-layout">
+
+            <!-- 左侧控制区 -->
+            <aside class="left-panel">
+                <div class="panel-section">
+                    <h3><i class="fas fa-keyboard"></i> 文本输入</h3>
+                    <textarea
+                        id="textInput"
+                        class="text-input"
+                        placeholder="请输入待分析的中文文本...&#10;&#10;支持最多 2000 字符"
+                        maxlength="2000"
+                    ></textarea>
+                    <div class="input-info">
+                        <span id="charCount">0</span> / 2000 字符
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3><i class="fas fa-file-upload"></i> 文件上传</h3>
+                    <div class="file-upload-area" id="fileUploadArea">
+                        <input type="file" id="fileInput" accept=".txt,.csv" hidden>
+                        <div class="file-upload-content">
+                            <i class="fas fa-cloud-upload-alt fa-2x"></i>
+                            <p>点击选择文件</p>
+                            <span>支持 .txt 和 .csv 格式，最大 50MB</span>
+                        </div>
+                        <div class="file-selected" id="fileSelected" style="display: none;">
+                            <i class="fas fa-file-alt fa-2x"></i>
+                            <p id="fileName"></p>
+                            <span id="fileTextCount"></span>
+                        </div>
+                    </div>
+                    <button id="batchProcessBtn" class="btn btn-secondary" style="display: none;">
+                        <i class="fas fa-play"></i> 批量分析
+                    </button>
+                </div>
+
+                <div class="panel-section">
+                    <h3><i class="fas fa-cog"></i> 操作</h3>
+                    <div class="action-buttons">
+                        <button id="analyzeBtn" class="btn btn-primary">
+                            <i class="fas fa-search"></i> 开始分析
+                        </button>
+                        <button id="clearBtn" class="btn btn-outline">
+                            <i class="fas fa-trash-alt"></i> 清空
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3><i class="fas fa-download"></i> 导出结果</h3>
+                    <div class="export-buttons">
+                        <button id="exportJson" class="btn btn-export" disabled>
+                            <i class="fas fa-file-code"></i> JSON
+                        </button>
+                        <button id="exportCsv" class="btn btn-export" disabled>
+                            <i class="fas fa-file-csv"></i> CSV
+                        </button>
+                        <button id="exportText" class="btn btn-export" disabled>
+                            <i class="fas fa-file-alt"></i> 文本
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- 中央展示区 -->
+            <section class="center-panel">
+                <div class="panel-header">
+                    <h3><i class="fas fa-file-word"></i> 文本展示</h3>
+                    <div class="panel-actions">
+                        <button id="copyResultBtn" class="btn-icon" title="复制结果" disabled>
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="result-display" id="resultDisplay">
+                    <div class="placeholder-text">
+                        <i class="fas fa-lightbulb fa-3x"></i>
+                        <p>请输入文本或上传文件</p>
+                        <span>系统将自动识别文本中的实体信息</span>
+                    </div>
+                </div>
+
+                <!-- 加载动画 -->
+                <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+                    <div class="spinner">
+                        <div class="spinner-inner"></div>
+                    </div>
+                    <p>正在分析...</p>
+                </div>
+            </section>
+
+            <!-- 右侧统计区 -->
+            <aside class="right-panel">
+                <div class="panel-section">
+                    <h3><i class="fas fa-chart-bar"></i> 实体统计</h3>
+                    <div class="stats-summary" id="statsSummary">
+                        <div class="stat-card">
+                            <div class="stat-value" id="totalEntities">0</div>
+                            <div class="stat-label">实体总数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="docCount">0</div>
+                            <div class="stat-label">文档数</div>
+                        </div>
+                    </div>
+
+                    <div class="bar-chart" id="barChart">
+                        <div class="chart-placeholder">
+                            <span>暂无数据</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3><i class="fas fa-list"></i> 实体列表</h3>
+                    <div class="entity-filter">
+                        <select id="entityFilter">
+                            <option value="ALL">全部类型</option>
+                            <option value="PER">人名 (PER)</option>
+                            <option value="ORG">组织 (ORG)</option>
+                            <option value="LOC">地点 (LOC)</option>
+                            <option value="GPE">地理政治实体 (GPE)</option>
+                        </select>
+                    </div>
+                    <div class="entity-list" id="entityList">
+                        <div class="empty-list">
+                            <span>暂无实体</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- 底部信息 -->
+    <footer class="footer">
+        <div class="tech-stack">
+            <span class="tech-item">BERT</span>
+            <span class="tech-sep">-</span>
+            <span class="tech-item">BiLSTM</span>
+            <span class="tech-sep">-</span>
+            <span class="tech-item">Attention</span>
+            <span class="tech-sep">-</span>
+            <span class="tech-item">CRF</span>
+        </div>
+    </footer>
+
+    <!-- Toast 提示框 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- 实体悬停提示框 -->
+    <div class="entity-tooltip" id="entityTooltip" style="display: none;">
+        <div class="tooltip-header">
+            <span class="tooltip-type" id="tooltipType"></span>
+            <span class="tooltip-confidence" id="tooltipConfidence"></span>
+        </div>
+        <div class="tooltip-body">
+            <p class="tooltip-text" id="tooltipText"></p>
+        </div>
+    </div>
+
+    <!-- 右键菜单 -->
+    <div class="context-menu" id="contextMenu" style="display: none;">
+        <div class="menu-item" data-action="copy">
+            <i class="fas fa-copy"></i> 复制文本
+        </div>
+        <div class="menu-item" data-action="export">
+            <i class="fas fa-download"></i> 导出该片段
+        </div>
+    </div>
+
+    <!-- 引入 JavaScript -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

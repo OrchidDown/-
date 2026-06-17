@@ -1,0 +1,6 @@
+# 忽略预训练模型大文件
+ner/pretrained_models/**/*.bin
+ner/pretrained_models/**/*.h5
+ner/pretrained_models/**/*.ckpt*
+# 忽略训练日志
+*.log
